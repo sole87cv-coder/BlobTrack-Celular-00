@@ -831,7 +831,7 @@ function publishBlobTrackMetrics(now, result) {
     if (age >= 0 && age < 60) idsNewLast60s += idEventCounts[slot];
   }
   window.__blobtrackMetrics = {
-    cacheVersion: 'blobtrack-celular-00-v110',
+    cacheVersion: 'blobtrack-celular-00-v111',
     fps: state.performance.fpsAverage,
     tAnalysis: state.performance.analysisAverage,
     tRender: state.performance.renderAverage,
@@ -999,11 +999,16 @@ async function savePendingRecording() {
     });
     if (method === 'shared' || method === 'saved' || method === 'downloaded') {
       pendingRecording = null;
-      if (result.url) URL.revokeObjectURL(result.url);
       recorder.releaseResult();
-      if (method === 'shared') showToast('Gravação compartilhada');
-      else if (method === 'saved') showToast('Gravação salva no local escolhido (cartão SD, se selecionado)');
-      else showToast('Download da gravação iniciado');
+      if (method === 'downloaded') {
+        // Não revogar blob: URL imediatamente: no celular o download pode ser cancelado antes de começar.
+        if (result.url) setTimeout(() => { try { URL.revokeObjectURL(result.url); } catch {} }, 60000);
+        showToast('Download da gravação iniciado');
+      } else {
+        if (result.url) URL.revokeObjectURL(result.url);
+        if (method === 'shared') showToast('Gravação compartilhada');
+        else showToast('Gravação salva no local escolhido (cartão SD, se selecionado)');
+      }
     } else showToast('Salvamento cancelado');
   } catch (error) {
     log(`Gravação: falha ao salvar (${error.message})`);

@@ -570,3 +570,13 @@ _Atualizado: a `v65` separou `readbackDraw`/`readbackPixels` e acrescentou `fps`
 - **Cache:** `blobtrack-celular-00-v110`.
 - **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,498/1,515/5,968 ms (ru?do ambiental, 3? acima do teto) e rerun 1,235/1,238/1,319 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
 - **Medido no aparelho por mim: nada.** Pendente reteste `?diag=1` no Realme C67 sem mexer no detalhe do rastreio.
+
+## 60. Corre??o de salvamento de v?deo (v111)
+
+- **Problema reportado:** "n?o est? salvando os v?deos".
+- **Causa prov?vel alta:** `src/app.js` revogava `result.url` (`blob:`) imediatamente ap?s `exportRecording` retornar `downloaded`; `src/recording-export.js` no fallback de download faz `link.click()` e n?o revoga URL existente, ent?o revogar cedo pode cancelar download no celular.
+- **Corre??o segura:** em `downloaded`, revoga??o adiada 60 s com `try/catch`; em `shared/saved`, revoga??o imediata mantida.
+- **Risco:** baixo; pode manter blob URL por at? 60 s ap?s download iniciado.
+- **Cache:** `blobtrack-celular-00-v111`.
+- **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,151/1,279/3,470 ms (ru?do ambiental, 3? acima do teto) e rerun 1,224/1,038/1,056 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
+- **Medido no aparelho por mim: nada.** Validar no Realme C67: gravar, parar, salvar/download e confirmar arquivo em Downloads/Arquivos.
