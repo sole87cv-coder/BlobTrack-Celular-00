@@ -238,7 +238,7 @@ test('band rhythm takes pitch from the moving blob band and never repeats at ran
     return processor;
   };
   const first = makeProcessor(11), second = makeProcessor(987654);
-  assert.equal(first.rhythmFrequency, first.bandFrequency[5]);
+  assert.equal(first.rhythmFrequency, first.bandFrequency[5] * 0.5);
   assert.equal(first.rhythmFrequency, second.rhythmFrequency);
   assert.equal(first.rhythmVelocity, second.rhythmVelocity);
   assert.ok(first.rhythmBpm > 58 && first.rhythmBpm <= 132);
@@ -312,7 +312,7 @@ test('Ritmo ligado toca só a gota; desligado fica só o tom contínuo das faixa
   assert.ok([...processor.bandTargets].every(level => level === 0), 'ligado: nenhuma voz contínua toca junto');
   assert.ok([...processor.voiceLevel].every(level => level === 0));
   assert.ok(processor.rhythmEnvelope > 0, 'a gota continua disparando');
-  assert.equal(processor.rhythmFrequency, processor.bandFrequency[2], 'a gota ainda vem da faixa do blob');
+  assert.equal(processor.rhythmFrequency, processor.bandFrequency[2] * 0.5, 'a gota ainda vem da faixa do blob, uma oitava abaixo');
   assert.ok(peak > 0, 'a gota é o único som ouvido');
 });
 

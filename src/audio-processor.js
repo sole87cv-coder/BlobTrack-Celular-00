@@ -218,7 +218,8 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
     const baseFreq = this.bandFrequency[band * 2 + voice] || this.bandFrequency[0];
     // D: varia??o suave e determin?stica para evitar repeti??o mec?nica, sem pausa aleat?ria.
     const stepVar = (this.rhythmStep % 5) * .002;
-    this.rhythmFrequency = baseFreq * (1 + stepVar);
+    // Uma oitava abaixo para ficar mais grave e menos agudo.
+    this.rhythmFrequency = baseFreq * (1 + stepVar) * 0.5;
     this.rhythmVelocity = Math.min(.78, .42 + unitAudioSignal(chosen.speed) * .22 + unitAudioSignal(chosen.size ? Math.log2(Math.max(1, chosen.size)) / 12 : .5) * .06);
     this.rhythmEnvelope = .52;
     this.rhythmDropAge = 0;

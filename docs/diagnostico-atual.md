@@ -633,3 +633,13 @@ _Atualizado: a `v65` separou `readbackDraw`/`readbackPixels` e acrescentou `fps`
 - **Cache:** `blobtrack-celular-00-v116`.
 - **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,086/1,191/3,635 ms (ru?do ambiental, 3? acima do teto) e rerun 1,221/0,809/0,962 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
 - **Medido no aparelho por mim: nada.** Validar no Realme C67 se a gota ficou zen/relaxante, sem estalo/chiado e com presen?a aud?vel suficiente.
+
+## 66. Gota d'?gua uma oitava mais grave (v117)
+
+- **Pedido do usu?rio:** baixar a frequ?ncia da gota para n?o ficar t?o aguda.
+- **Mudan?a (`src/audio-processor.js`):** no Ritmo ligado (modo Faixas), `rhythmFrequency` da gota passa a usar `baseFreq * (1 + stepVar) * 0.5` (uma oitava abaixo), mantendo a faixa/movimento do blob.
+- **Risco:** gota pode ficar grave demais em alguns celulares/falantes pequenos; mudan?a apenas auditiva.
+- **Contratos preservados:** Ritmo ligado = gota no movimento, sem pausa aleat?ria; Ritmo desligado = frequ?ncia cont?nua; sem ru?do cont?nuo.
+- **Cache:** `blobtrack-celular-00-v117`.
+- **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,212/1,375/3,354 ms (ru?do ambiental, 3? acima do teto) e rerun 1,240/1,261/1,125 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
+- **Medido no aparelho por mim: nada.** Validar no Realme C67 se a gota ficou menos aguda e ainda clara/agrad?vel.

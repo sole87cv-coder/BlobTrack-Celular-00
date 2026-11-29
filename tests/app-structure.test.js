@@ -172,7 +172,7 @@ test('blob signals are delivered in the same frame with the AudioContext clock',
   assert.ok(sendIndex > 0, 'signal send is immediate in capture frame');
   assert.ok(app.includes('capturedAt:now, audioTime'));
   assert.ok(app.includes('bandMode:true'));
-  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v116'"));
+  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v117'"));
   assert.ok(!app.includes("audioBus.queueSignals({ type:'signals', signals:{...e,zones:[...e.zones],blobs:blobs.map"), 'hot path should not queue+flush signal rAF');
 });
 
@@ -368,5 +368,5 @@ test('guias e distâncias se acomodam em cantos opostos sem mudar o efeito isola
   assert.ok(source.includes('placeOverlayLabel(c, label, candidates, occupied)'));
   assert.equal(source.split('placeOverlayLabel(c, label, candidates, labelOccupied)').length - 1, 2);
   assert.ok(source.includes('if (labelOccupied) c.restore();'));
-  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v116'"));
+  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v117'"));
 });
