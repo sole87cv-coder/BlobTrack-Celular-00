@@ -621,3 +621,15 @@ _Atualizado: a `v65` separou `readbackDraw`/`readbackPixels` e acrescentou `fps`
 - **Cache:** `blobtrack-celular-00-v115`.
 - **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,181/1,301/3,918 ms (ru?do ambiental, 3? acima do teto) e rerun 1,137/1,231/0,968 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
 - **Medido no aparelho por mim: nada.** Validar no Realme C67: Ritmo ligado com movimento lento/r?pido, com e sem Eco/Espa?o/Coro, volume baixo/m?dio; confirmar que a gota ficou suave/agrad?vel, sem estalo/chiado e sem pesar. Confirmar tamb?m que `Varia??o de altura` e `N?vel do som` respondem bem.
+
+## 65. Gota d'?gua mais zen/relaxante (v116)
+
+- **Pedido do usu?rio:** som da gota ainda agressivo; quer mais tranquilo, zen, pac?fico, relaxante.
+- **Mudan?a (`src/audio-processor.js`):**
+  - Ataque mais macio (18 ms), menor salto de altura (1,35x -> cai naturalmente), tom mais escuro (quase seno, harm?nicos bem baixos), filtro mais suave, cauda mais longa (tau 180 ms), amplitude/velocidade reduzidas.
+  - Resson?ncia zen mantida bem sutil e desligada em `deviceLimit`.
+- **Risco:** gota fica mais suave/menos presente; pode parecer baixa em ambiente barulhento. Mudan?a apenas auditiva no Ritmo ligado.
+- **Contratos preservados:** Ritmo ligado = gota no movimento, sem pausa aleat?ria; Ritmo desligado = frequ?ncia cont?nua; sem ru?do cont?nuo.
+- **Cache:** `blobtrack-celular-00-v116`.
+- **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,086/1,191/3,635 ms (ru?do ambiental, 3? acima do teto) e rerun 1,221/0,809/0,962 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
+- **Medido no aparelho por mim: nada.** Validar no Realme C67 se a gota ficou zen/relaxante, sem estalo/chiado e com presen?a aud?vel suficiente.

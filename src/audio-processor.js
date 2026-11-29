@@ -217,15 +217,15 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
     const voice = unitAudioSignal(chosen.x) >= .5 ? 1 : 0;
     const baseFreq = this.bandFrequency[band * 2 + voice] || this.bandFrequency[0];
     // D: varia??o suave e determin?stica para evitar repeti??o mec?nica, sem pausa aleat?ria.
-    const stepVar = (this.rhythmStep % 5) * .003;
+    const stepVar = (this.rhythmStep % 5) * .002;
     this.rhythmFrequency = baseFreq * (1 + stepVar);
-    this.rhythmVelocity = Math.min(.92, .55 + unitAudioSignal(chosen.speed) * .28 + unitAudioSignal(chosen.size ? Math.log2(Math.max(1, chosen.size)) / 12 : .5) * .08);
-    this.rhythmEnvelope = .62;
+    this.rhythmVelocity = Math.min(.78, .42 + unitAudioSignal(chosen.speed) * .22 + unitAudioSignal(chosen.size ? Math.log2(Math.max(1, chosen.size)) / 12 : .5) * .06);
+    this.rhythmEnvelope = .52;
     this.rhythmDropAge = 0;
     this.rhythmPhase = 0;
     this.rhythmBodyPhase1 = 0;
     this.rhythmBodyPhase2 = 0;
-    this.rhythmBodyEnv = .28 * this.rhythmVelocity;
+    this.rhythmBodyEnv = .12 * this.rhythmVelocity;
     this.rhythmDropLP = 0;
     this.rhythmStep++;
     this.blobMotionSeen = false;
@@ -656,28 +656,28 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
       }
       if (this.rhythmEnabled && this.rhythmEnvelope > .0005) {
         if (this.bandMode) {
-          // Gota d'?gua estilizada: ataque suave, queda natural, cauda longa e corpo harm?nico.
+          // Gota d'?gua zen: ataque macio, pouca altura, tom escuro e cauda longa relaxante.
           this.rhythmDropAge += 1 / sampleRate;
           const age = this.rhythmDropAge;
-          const a = Math.min(1, age / .008);
+          const a = Math.min(1, age / .018);
           const attack = a * a * (3 - 2 * a);
-          const dropFrequency = this.rhythmFrequency * (.92 + .72 * Math.exp(-age / .038));
+          const dropFrequency = this.rhythmFrequency * (.96 + .39 * Math.exp(-age / .055));
           this.rhythmDropFrequency = dropFrequency;
           const p = this.rhythmPhase;
-          let tone = Math.sin(p) * .82 + Math.sin(p * 2) * .14 + Math.sin(p * 3.01) * .04;
+          let tone = Math.sin(p) * .94 + Math.sin(p * 2.01) * .05 + Math.sin(p * 3.02) * .01;
           if (!this.deviceLimit && this.rhythmBodyEnv > .0005) {
-            tone += (Math.sin(this.rhythmBodyPhase1) * .55 + Math.sin(this.rhythmBodyPhase2) * .3) * this.rhythmBodyEnv;
+            tone += (Math.sin(this.rhythmBodyPhase1) * .35 + Math.sin(this.rhythmBodyPhase2) * .18) * this.rhythmBodyEnv;
             this.rhythmBodyPhase1 += 2 * Math.PI * dropFrequency * 2.0 / sampleRate;
-            this.rhythmBodyPhase2 += 2 * Math.PI * dropFrequency * 2.98 / sampleRate;
+            this.rhythmBodyPhase2 += 2 * Math.PI * dropFrequency * 3.0 / sampleRate;
             if (this.rhythmBodyPhase1 >= Math.PI * 2) this.rhythmBodyPhase1 -= Math.PI * 2;
             if (this.rhythmBodyPhase2 >= Math.PI * 2) this.rhythmBodyPhase2 -= Math.PI * 2;
-            this.rhythmBodyEnv *= Math.exp(-1 / (sampleRate * .055));
+            this.rhythmBodyEnv *= Math.exp(-1 / (sampleRate * .09));
           }
-          this.rhythmDropLP += (tone - this.rhythmDropLP) * .18;
-          const shaped = tone * .72 + this.rhythmDropLP * .28;
-          sample += shaped * this.rhythmEnvelope * attack * .44 * this.rhythmVelocity;
+          this.rhythmDropLP += (tone - this.rhythmDropLP) * .08;
+          const shaped = tone * .55 + this.rhythmDropLP * .45;
+          sample += shaped * this.rhythmEnvelope * attack * .36 * this.rhythmVelocity;
           this.rhythmPhase += 2 * Math.PI * dropFrequency / sampleRate;
-          this.rhythmEnvelope *= Math.exp(-1 / (sampleRate * .11));
+          this.rhythmEnvelope *= Math.exp(-1 / (sampleRate * .18));
         } else {
           const beat = Math.sin(this.rhythmPhase) * .76 + Math.sin(this.rhythmPhase * 2) * .24;
           sample += beat * this.rhythmEnvelope * .26 * this.rhythmVelocity;
