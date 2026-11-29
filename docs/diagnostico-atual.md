@@ -643,3 +643,16 @@ _Atualizado: a `v65` separou `readbackDraw`/`readbackPixels` e acrescentou `fps`
 - **Cache:** `blobtrack-celular-00-v117`.
 - **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,212/1,375/3,354 ms (ru?do ambiental, 3? acima do teto) e rerun 1,240/1,261/1,125 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
 - **Medido no aparelho por mim: nada.** Validar no Realme C67 se a gota ficou menos aguda e ainda clara/agrad?vel.
+
+## 67. Pontilhado menor e Preto e Branco fosco (v118)
+
+- **Pedidos expl?citos:**
+  - **Pontilhado:** pontos menores, bem distribu?dos, compondo a imagem sem deformar pessoas/coisas.
+  - **Preto e Branco:** fundo fosco e baixo contraste, misturando linhas com v?deo original sutilmente para dar contraste nos blobs.
+- **Mudan?as (`src/render/render.js`):**
+  - **Pontilhado:** grade `520x292`, espa?amento `2` (antes `420x236`/`3`), raios `0.32*maxR` e `0.72*maxR` (antes `0.42`/`1.0`), jitter menor, raio m?nimo `0.35`. Mant?m contrato: pontos pretos formando a imagem.
+  - **Preto e Branco:** `drawVerticalHalftone` desenha v?deo original sutil (`grayscale/contrast/brightness` baixo, alpha baixo) + v?u fosco + linhas verticais suaves. Blobs continuam com `grayscale(1) contrast(6)`.
+- **Risco:** Pontilhado mais denso pode custar mais CPU. P&B adiciona `drawImage` extra do source por olho/frame; pode pesar em celular fraco. Mudan?as visuais expl?citas dos efeitos.
+- **Cache:** `blobtrack-celular-00-v118`.
+- **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,155/1,328/3,051 ms (ru?do ambiental, 3? acima do teto) e rerun 1,177/1,046/1,189 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
+- **Medido no aparelho por mim: nada.** Validar no Realme C67: Pontilhado com `estipple.n > 0`, pessoas/objetos reconhec?veis e FPS ok; P&B fosco com blobs destacando, sem pesar.

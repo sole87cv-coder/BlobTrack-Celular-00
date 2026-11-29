@@ -31,12 +31,12 @@ test('Pontilhado é pointillism: fundo preto, papel só no blob e pontos pretos'
   assert.ok(app.includes('else if(uEffect==1){rgb=vec3(0.0);}'));
   assert.ok(app.includes('else if(uEffect==2){rgb=vec3(0.0);}'));
   const render = await readFile(new URL('../src/render/render.js', import.meta.url), 'utf8');
-  assert.ok(render.includes('const STIPPLE_MAX_WIDTH = 420, STIPPLE_MAX_HEIGHT = 236;'));
+  assert.ok(render.includes('const STIPPLE_MAX_WIDTH = 520, STIPPLE_MAX_HEIGHT = 292;'));
   assert.ok(render.includes('const STIPPLE_LEVELS = 2;'));
-  assert.ok(render.includes('const STIPPLE_SPACING = 3;'));
+  assert.ok(render.includes('const STIPPLE_SPACING = 2;'));
   assert.ok(render.includes('const STIPPLE_RADIUS_GAMMA = 1;'));
-  assert.ok(render.includes('grid.radii[1] = maxR * .42;'));
-  assert.ok(render.includes('grid.radii[2] = maxR;'));
+  assert.ok(render.includes('grid.radii[1] = maxR * .32;'));
+  assert.ok(render.includes('grid.radii[2] = maxR * .72;'));
   assert.ok(render.includes('Math.abs(l - belowLuma)) / .15,'));
   assert.ok(render.includes('const localMean = (l + left + right + above + belowLuma) * .2;'));
   assert.ok(render.includes('const level = Math.round(tone * STIPPLE_LEVELS);'));
@@ -172,7 +172,7 @@ test('blob signals are delivered in the same frame with the AudioContext clock',
   assert.ok(sendIndex > 0, 'signal send is immediate in capture frame');
   assert.ok(app.includes('capturedAt:now, audioTime'));
   assert.ok(app.includes('bandMode:true'));
-  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v117'"));
+  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v118'"));
   assert.ok(!app.includes("audioBus.queueSignals({ type:'signals', signals:{...e,zones:[...e.zones],blobs:blobs.map"), 'hot path should not queue+flush signal rAF');
 });
 
@@ -368,5 +368,5 @@ test('guias e distâncias se acomodam em cantos opostos sem mudar o efeito isola
   assert.ok(source.includes('placeOverlayLabel(c, label, candidates, occupied)'));
   assert.equal(source.split('placeOverlayLabel(c, label, candidates, labelOccupied)').length - 1, 2);
   assert.ok(source.includes('if (labelOccupied) c.restore();'));
-  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v117'"));
+  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v118'"));
 });

@@ -1,8 +1,8 @@
 import { clamp } from '../core/utils.js';
 
 // Pointillism: amostra pequena, difus├úo de erro e pontos pretos de tamanho vari├ível.
-const STIPPLE_MAX_WIDTH = 420, STIPPLE_MAX_HEIGHT = 236;
-const STIPPLE_SPACING = 3;
+const STIPPLE_MAX_WIDTH = 520, STIPPLE_MAX_HEIGHT = 292;
+const STIPPLE_SPACING = 2;
 const STIPPLE_LEVELS = 2;
 const STIPPLE_RADIUS_GAMMA = 1;
 const STIPPLE_GRAIN_RATIO = .16;
@@ -752,8 +752,8 @@ export function createRender({
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
         const i = y * cols + x;
-        grid.jitterX[i] = (fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453) - .5) * .44;
-        grid.jitterY[i] = (fract(Math.sin(x * 269.5 + y * 183.3) * 43758.5453) - .5) * .44;
+        grid.jitterX[i] = (fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453) - .5) * .28;
+        grid.jitterY[i] = (fract(Math.sin(x * 269.5 + y * 183.3) * 43758.5453) - .5) * .28;
       }
     }
     stippleGrid = grid;
@@ -804,9 +804,9 @@ export function createRender({
       const grid = ensureStippleGrid(cols, rows);
       const cellW = width / cols, cellH = height / rows;
       const maxR = Math.min(cellW, cellH) * .46;
-      // Dois tamanhos de ponto: pequeno e grande, para defini??o sem distorcer a forma.
-      grid.radii[1] = maxR * .42;
-      grid.radii[2] = maxR;
+      // Dois tamanhos de ponto: menores e bem distribu?dos, para compor a imagem sem deformar.
+      grid.radii[1] = maxR * .32;
+      grid.radii[2] = maxR * .72;
       let mean = 0;
       for (let y = 0; y < rows; y++) {
         const sy = Math.min(height - 1, Math.floor((y + .5) * cellH));
@@ -848,7 +848,7 @@ export function createRender({
             (Math.abs(l - left) + Math.abs(l - right) + Math.abs(l - above) + Math.abs(l - belowLuma)) / .15,
             0, 1
           );
-          const jitter = (1 - .7 * edge) * .35;
+          const jitter = (1 - .7 * edge) * .25;
           grid.dotX[count] = (x + .5) * cellW + grid.jitterX[i] * cellW * jitter;
           grid.dotY[count] = (y + .5) * cellH + grid.jitterY[i] * cellH * jitter;
           grid.dotR[count] = grid.radii[level];
@@ -916,7 +916,7 @@ export function createRender({
     for (let i = 0; i < stippleGrid.count; i++) {
       const x = baseX + stippleGrid.dotX[i] * scaleX;
       const y = baseY + stippleGrid.dotY[i] * scaleY;
-      const r = Math.max(.45, stippleGrid.dotR[i] * dotScale);
+      const r = Math.max(.35, stippleGrid.dotR[i] * dotScale);
       const screenX = offsetX + (mirrorX ? viewWidth - x : x);
       if (screenX + r < 0 || screenX - r > viewWidth || y + r < 0 || y - r > viewHeight) continue;
       if (blobRects) {
@@ -966,9 +966,22 @@ export function createRender({
     c.beginPath();
     c.rect(offsetX, 0, viewWidth, viewHeight);
     c.clip();
-    c.fillStyle = '#fff';
+    // Fundo fosco e baixo contraste: v?deo original sutil por baixo das linhas,
+    // para os blobs (alto contraste) se destacarem.
+    c.save();
+    c.globalAlpha = .18;
+    c.filter = 'grayscale(1) contrast(.72) brightness(1.06)';
+    c.translate(offsetX + (mirrorX ? viewWidth : 0), 0);
+    c.scale(mirrorX ? -1 : 1, 1);
+    if (state.gearVr) {
+      c.drawImage(source, 0, 0, srcW, srcH, crop[0], crop[1], crop[2], crop[3]);
+    } else {
+      c.drawImage(source, crop[0], crop[1], crop[2], crop[3], 0, 0, viewWidth, viewHeight);
+    }
+    c.restore();
+    c.fillStyle = 'rgba(246,246,246,.78)';
     c.fillRect(offsetX, 0, viewWidth, viewHeight);
-    c.fillStyle = '#000';
+    c.fillStyle = 'rgba(28,28,28,.72)';
     for (let i = 0; i < cols; i++) {
       const vx = (i + .5) * (viewWidth / cols);
       const srcX = state.gearVr ? (vx - crop[0]) / crop[2] * srcW : crop[0] + (vx / viewWidth) * crop[2];
