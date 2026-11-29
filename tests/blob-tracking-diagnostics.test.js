@@ -343,6 +343,6 @@ test('rampa de sombra 0→0.12 já fica abaixo do threshold global 0.18', () => 
 test('aviso de pouca luz é protegido por estado e rearma após sair da condição', async () => {
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.ok(app.includes('result.raw.lowLight && !state.lowLightNoticeShown'));
-  assert.ok(app.includes('else if (!result.raw.lowLight) state.lowLightNoticeShown = false'));
-  assert.ok(app.includes("if (result.raw.sceneShift) { showToast('Cena mudou — refaça o fundo'); resetDisplayTracks(); }"));
+  assert.ok(app.includes('else if (!doSkip && !result.raw.lowLight) state.lowLightNoticeShown = false'));
+  assert.ok(app.includes("if (!doSkip && result.raw.sceneShift) { showToast('Cena mudou - refa\\u00e7a o fundo'); resetDisplayTracks(); state.lastAnalysis = null; }"));
 });

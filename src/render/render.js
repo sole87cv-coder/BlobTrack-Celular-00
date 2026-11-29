@@ -1,11 +1,11 @@
 import { clamp } from '../core/utils.js';
 
 // Pointillism: amostra pequena, difus├úo de erro e pontos pretos de tamanho vari├ível.
-const STIPPLE_MAX_WIDTH = 200, STIPPLE_MAX_HEIGHT = 120;
-const STIPPLE_SPACING = 2;
-const STIPPLE_LEVELS = 12;
-const STIPPLE_RADIUS_GAMMA = .68;
-const STIPPLE_GRAIN_RATIO = .2;
+const STIPPLE_MAX_WIDTH = 420, STIPPLE_MAX_HEIGHT = 236;
+const STIPPLE_SPACING = 3;
+const STIPPLE_LEVELS = 2;
+const STIPPLE_RADIUS_GAMMA = 1;
+const STIPPLE_GRAIN_RATIO = .16;
 const STIPPLE_TAU = Math.PI * 2;
 
 // Acomoda r├│tulos pequenos: tenta cada canto e escolhe o primeiro que n├úo pisa
@@ -739,8 +739,8 @@ export function createRender({
       width: cols, height: rows, count: 0,
       luma: new Float32Array(n), error: new Float32Array(n),
       jitterX: new Float32Array(n), jitterY: new Float32Array(n),
-      // Um gr├úo por c├®lula e, quando h├í tom, um ponto de massa: 2n lugares.
-      dotX: new Float32Array(n * 2), dotY: new Float32Array(n * 2), dotR: new Float32Array(n * 2),
+      // Um ponto por célula: tamanho pequeno ou grande conforme o tom.
+      dotX: new Float32Array(n), dotY: new Float32Array(n), dotR: new Float32Array(n),
       radii: new Float32Array(STIPPLE_LEVELS + 1),
     };
     for (let y = 0; y < rows; y++) {
@@ -797,12 +797,10 @@ export function createRender({
       const rows = Math.max(12, Math.floor(height / STIPPLE_SPACING));
       const grid = ensureStippleGrid(cols, rows);
       const cellW = width / cols, cellH = height / rows;
-      const maxR = Math.min(cellW, cellH) * .48;
-      // Tabela de 12 raios: evita Math.pow por ponto e abre o volume entre gr├úo e massa.
-      for (let level = 1; level <= STIPPLE_LEVELS; level++) {
-        grid.radii[level] = maxR * Math.pow(level / STIPPLE_LEVELS, STIPPLE_RADIUS_GAMMA);
-      }
-      const grainR = maxR * STIPPLE_GRAIN_RATIO;
+      const maxR = Math.min(cellW, cellH) * .46;
+      // Dois tamanhos de ponto: pequeno e grande, para defini??o sem distorcer a forma.
+      grid.radii[1] = maxR * .42;
+      grid.radii[2] = maxR;
       let mean = 0;
       for (let y = 0; y < rows; y++) {
         const sy = Math.min(height - 1, Math.floor((y + .5) * cellH));
@@ -824,8 +822,6 @@ export function createRender({
           const right = grid.luma[y * cols + (x + 1 < cols ? x + 1 : x)];
           const above = grid.luma[(y > 0 ? y - 1 : y) * cols + x];
           const belowLuma = grid.luma[(y + 1 < rows ? y + 1 : y) * cols + x];
-          // Contraste local: a m├®dia da cena sozinha achata a silhueta quando o fundo
-          // fica claro ou escuro. Misturar com a m├®dia dos 5 vizinhos mant├®m a forma.
           const localMean = (l + left + right + above + belowLuma) * .2;
           const reference = mean * .65 + localMean * .35;
           const stretched = clamp(.5 + (l - reference) * 3, 0, 1);
@@ -841,23 +837,14 @@ export function createRender({
             grid.error[below] += diffusion * 5 / 16;
             if (x + 1 < cols) grid.error[below + 1] += diffusion / 16;
           }
-          // C: um gr├úo fino vive em toda c├®lula, mesmo nos claros ÔÇö ├® a textura do papel.
-          grid.dotX[count] = (x + .5) * cellW + grid.jitterX[i] * cellW;
-          grid.dotY[count] = (y + .5) * cellH + grid.jitterY[i] * cellH;
-          grid.dotR[count] = grainR;
-          count++;
           if (quantized <= 0) continue;
-          // B: onde o tom muda depressa o ponto chega ao centro; pontos grandes
-          // ficam ainda mais presos, e os pequenos vagueiam como p├│.
           const edge = clamp(
             (Math.abs(l - left) + Math.abs(l - right) + Math.abs(l - above) + Math.abs(l - belowLuma)) / .15,
             0, 1
           );
-          const jitter = (1 - .75 * edge) * (1 - .3 * quantized);
+          const jitter = (1 - .7 * edge) * .35;
           grid.dotX[count] = (x + .5) * cellW + grid.jitterX[i] * cellW * jitter;
           grid.dotY[count] = (y + .5) * cellH + grid.jitterY[i] * cellH * jitter;
-          // Volume: raio por pot├¬ncia .68. Raio pequeno encolhe e o grande cresce
-          // em rela├º├úo ├á raiz, sem custo extra (os 12 valores v├¬m da tabela).
           grid.dotR[count] = grid.radii[level];
           count++;
         }
@@ -923,7 +910,7 @@ export function createRender({
     for (let i = 0; i < stippleGrid.count; i++) {
       const x = baseX + stippleGrid.dotX[i] * scaleX;
       const y = baseY + stippleGrid.dotY[i] * scaleY;
-      const r = Math.max(.35, stippleGrid.dotR[i] * dotScale);
+      const r = Math.max(.45, stippleGrid.dotR[i] * dotScale);
       const screenX = offsetX + (mirrorX ? viewWidth - x : x);
       if (screenX + r < 0 || screenX - r > viewWidth || y + r < 0 || y - r > viewHeight) continue;
       if (blobRects) {

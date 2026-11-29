@@ -120,7 +120,8 @@ const state = {
   effect: 'invert', flip: false, overlay: true, showMask: false, gearVr: false, reacting: true, muted: false, cameraRecovering: false,
   videoWindows: true, trailEffect: false, waveEffect: false, meshEffect: false, networkEffect: false, distanceTelemetry: false, maxConnectionDistance: 0.22, visualOnly: false, maxEffects: false, minEffects: false, showOriginalVideo: true, extremeMode: false, videoBlend: 0, invertBlend: false,
   threshold: .18, minBlobAreaRatio: 0.00025, maxBlobs: 12, trackingWidth: deviceProfile.startWidth, autoQuality: true, master: 1, bias: 0, background: null, priorCentroid: null,
-  performance: { analysisAverage: 0, renderAverage: 0, slowFrames: 0, fastFrames: 0, fpsAverage: 0, lastFrameAt: 0, limitFrames: 0, limitShown: false, effectsPaused: false, pauseReason: '', pauseCount: 0 },
+  performance: { analysisAverage: 0, renderAverage: 0, slowFrames: 0, fastFrames: 0, fpsAverage: 0, lastFrameAt: 0, limitFrames: 0, limitShown: false, effectsPaused: false, pauseReason: '', pauseCount: 0, skipAnalysis: false },
+  lastAnalysis: null,
   lowLightNoticeShown: false,
   lastFrame: 0, lastSignalsAt: 0, lastHudAt: 0, lastSignal: null, lastAccessibleCount: -1, lastAccessibleAt: 0, keyboardPoint: null, sessionBlocked: false, drawingRect: false, manualRects: [], dragRect: null, resizeRect: null, showRoiVeil: true,
   displayTracks: new Map(),
@@ -657,7 +658,7 @@ function getTrackingRoi(source) {
 
 const DISPLAY_SMOOTH_TAU = 0.08; // suaviza??o de apresenta??o: est?vel sem atrasar ?udio/sinais
 const DISPLAY_HOLD_FRAMES = 3; // segura trilha visual por poucos frames ausentes (apresenta??o apenas)
-function resetDisplayTracks() { state.displayTracks.clear(); }
+function resetDisplayTracks() { state.displayTracks.clear(); state.lastAnalysis = null; state.performance.skipAnalysis = false; }
 function smoothBlobsForDisplay(blobs, dt) {
   const safeDt = Math.max(0.001, dt);
   const alpha = 1 - Math.exp(-safeDt / DISPLAY_SMOOTH_TAU);
@@ -835,7 +836,7 @@ function publishBlobTrackMetrics(now, result) {
     if (age >= 0 && age < 60) idsNewLast60s += idEventCounts[slot];
   }
   window.__blobtrackMetrics = {
-    cacheVersion: 'blobtrack-celular-00-v112',
+    cacheVersion: 'blobtrack-celular-00-v113',
     fps: state.performance.fpsAverage,
     tAnalysis: state.performance.analysisAverage,
     tRender: state.performance.renderAverage,
@@ -868,13 +869,29 @@ function frame(now) {
       state.lastFrame = now;
       try {
         const source = captureVideoFrame();
-        const result = analyze(source);
+        const perf = state.performance;
+        const severe = (perf.analysisAverage || 0) + (perf.renderAverage || 0) > interval * 1.05;
+        const doSkip = severe && !perf.skipAnalysis && !!state.lastAnalysis;
+        perf.skipAnalysis = doSkip;
+        let result = null;
+        if (doSkip) {
+          const last = state.lastAnalysis;
+          const dt = state.lastSignalsAt ? Math.max(0.001, (now - state.lastSignalsAt) / 1000) : last.dt;
+          state.lastSignalsAt = now;
+          state.timing.tracking = 0;
+          state.timing.analysis = 0;
+          state.timing.camera = null;
+          result = { ...last, raw: { ...last.raw, sceneShift: false, lowLight: last.raw.lowLight }, blobs: last.rawBlobs.map(b => ({ ...b })), dt, skipped: true };
+        } else {
+          result = analyze(source);
+          if (result) state.lastAnalysis = { raw: result.raw, rawBlobs: result.blobs.map(b => ({ ...b })), blobs: result.blobs, dt: result.dt, pixels: result.pixels, pixelWidth: result.pixelWidth, pixelHeight: result.pixelHeight };
+        }
         if (result) {
-          if (result.raw.lowLight && !state.lowLightNoticeShown) {
+          if (!doSkip && result.raw.lowLight && !state.lowLightNoticeShown) {
             state.lowLightNoticeShown = true;
-            showToast('Pouca luz: o rastreio pode ficar instável.');
-          } else if (!result.raw.lowLight) state.lowLightNoticeShown = false;
-          if (result.raw.sceneShift) { showToast('Cena mudou — refaça o fundo'); resetDisplayTracks(); }
+            showToast('Pouca luz: o rastreio pode ficar inst\u00e1vel.');
+          } else if (!doSkip && !result.raw.lowLight) state.lowLightNoticeShown = false;
+          if (!doSkip && result.raw.sceneShift) { showToast('Cena mudou - refa\u00e7a o fundo'); resetDisplayTracks(); state.lastAnalysis = null; }
           const rawBlobs = result.blobs;
           const applied = updateSignals(result.raw, result.dt, rawBlobs, now);
           result.blobs = smoothBlobsForDisplay(rawBlobs, result.dt);
@@ -884,8 +901,7 @@ function frame(now) {
           render.drawRecordingComposite();
           state.timing.render = performance.now() - renderStarted;
           updateHud(result.raw, applied, result, source);
-          const perf = state.performance;
-          const next = updateQualityBudgets(perf, state.timing.analysis, state.timing.render, interval, state.trackingWidth, deviceProfile.maxWidth, state.performance.limitShown);
+          const next = updateQualityBudgets(perf, doSkip ? perf.analysisAverage : state.timing.analysis, state.timing.render, interval, state.trackingWidth, deviceProfile.maxWidth, state.performance.limitShown);
           perf.analysisAverage = next.analysisAverage;
           perf.renderAverage = next.renderAverage;
           perf.slowFrames = next.slowFrames;

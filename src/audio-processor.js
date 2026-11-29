@@ -6,10 +6,25 @@ const unitAudioSignal = value => Number.isFinite(value) ? Math.min(1, Math.max(0
 const FX_FADE_UP = 1 - Math.exp(-1 / (sampleRate * .04));
 const FX_FADE_DOWN = 1 - Math.exp(-1 / (sampleRate * .08));
 const FX_CHORUS_RATE = .6;
+function fastTanh(x) {
+  const a = x < 0 ? -x : x;
+  if (a > 3) return x < 0 ? -1 : 1;
+  const x2 = x * x;
+  return x * (27 + x2) / (27 + 9 * x2);
+}
+function fastSin(x) {
+  const tau = 6.283185307179586;
+  x %= tau;
+  if (x < 0) x += tau;
+  const half = 3.141592653589793;
+  if (x < half) return (4 * x / half) - (4 * x * x / (half * half));
+  const y = x - half;
+  return -(4 * y / half) + (4 * y * y / (half * half));
+}
 function timbreWave(phase, timbre) {
   const fundamental = Math.sin(phase);
   if (timbre === 1) return fundamental * .56 + Math.sin(phase * 2) * .26 + Math.sin(phase * 3) * .13 + Math.sin(phase * 4) * .05;
-  if (timbre === 2) return Math.tanh(fundamental * 1.8) * .72 + Math.sin(phase * 2) * .20 + Math.sin(phase * 3) * .08;
+  if (timbre === 2) return fastTanh(fundamental * 1.8) * .72 + Math.sin(phase * 2) * .20 + Math.sin(phase * 3) * .08;
   return fundamental * .72 + Math.sin(phase * 2) * .17 + Math.sin(phase * 3) * .04;
 }
 
@@ -67,6 +82,7 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
     this.chorusBuffer = new Float32Array(Math.ceil(sampleRate * .04));
     this.chorusIndex = 0;
     this.chorusPhase = 0;
+    this.chorusPhaseInc = 2 * Math.PI * FX_CHORUS_RATE / sampleRate;
     this.effectMix = { echo: 0, space: 0, chorus: 0 };
     this.spaceLevel = 0;
     this.gain = 0;
@@ -383,11 +399,15 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
         outR += sample * voice.right;
       }
       const mix = this.effectMix;
-      mix.echo += ((this.effects.echo ? 1 : 0) - mix.echo) * (this.effects.echo ? FX_FADE_UP : FX_FADE_DOWN);
-      mix.space += ((this.effects.space ? 1 : 0) - mix.space) * (this.effects.space ? FX_FADE_UP : FX_FADE_DOWN);
-      mix.chorus += (((this.effects.chorus && !this.deviceLimit) ? 1 : 0) - mix.chorus) * ((this.effects.chorus && !this.deviceLimit) ? FX_FADE_UP : FX_FADE_DOWN);
+      const limit = this.deviceLimit;
+      const echoTarget = this.effects.echo ? (limit ? .65 : 1) : 0;
+      const spaceFxTarget = this.effects.space ? (limit ? .65 : 1) : 0;
+      const chorusTarget = (this.effects.chorus && !limit) ? 1 : 0;
+      mix.echo += (echoTarget - mix.echo) * (echoTarget > mix.echo ? FX_FADE_UP : FX_FADE_DOWN);
+      mix.space += (spaceFxTarget - mix.space) * (spaceFxTarget > mix.space ? FX_FADE_UP : FX_FADE_DOWN);
+      mix.chorus += (chorusTarget - mix.chorus) * (chorusTarget > mix.chorus ? FX_FADE_UP : FX_FADE_DOWN);
       const mixNorm = 1 / Math.max(1, (mix.echo + mix.space + mix.chorus) * .5);
-      const spaceTarget = this.effects.space ? .55 + .45 * unitAudioSignal(this.signals.speed) : 0;
+      const spaceTarget = this.effects.space ? (.55 + .45 * unitAudioSignal(this.signals.speed)) * (limit ? .75 : 1) : 0;
       this.spaceLevel += (spaceTarget - this.spaceLevel) * (spaceTarget > this.spaceLevel ? FX_FADE_UP : FX_FADE_DOWN);
       let echo = 0, earlyA = 0, earlyB = 0, earlyC = 0;
       if (mix.echo > .0001 || mix.space > .0001) {
@@ -401,14 +421,14 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
       let chorusL = 0, chorusR = 0;
       if (mix.chorus > .0001) {
         const length = this.chorusBuffer.length;
-        const sweep = .005 * Math.sin(this.chorusPhase);
+        const sweep = .005 * fastSin(this.chorusPhase);
         let readL = this.chorusIndex - sampleRate * (.018 + sweep); if (readL < 0) readL += length;
         let readR = this.chorusIndex - sampleRate * (.024 - sweep); if (readR < 0) readR += length;
         const firstL = Math.floor(readL), fracL = readL - firstL, nextL = firstL + 1 < length ? firstL + 1 : 0;
         const firstR = Math.floor(readR), fracR = readR - firstR, nextR = firstR + 1 < length ? firstR + 1 : 0;
         chorusL = this.chorusBuffer[firstL] * (1 - fracL) + this.chorusBuffer[nextL] * fracL;
         chorusR = this.chorusBuffer[firstR] * (1 - fracR) + this.chorusBuffer[nextR] * fracR;
-        this.chorusPhase += 2 * Math.PI * FX_CHORUS_RATE / sampleRate;
+        this.chorusPhase += this.chorusPhaseInc;
       }
       let effectL = 0, effectR = 0;
       if (mix.echo > .0001) {
@@ -432,8 +452,8 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
         this.chorusBuffer[this.chorusIndex] = silent ? 0 : (outL + outR) * .5;
         this.chorusIndex = (this.chorusIndex + 1) % this.chorusBuffer.length;
       }
-      outL = Math.tanh((outL + effectL) * 1.45);
-      outR = Math.tanh((outR + effectR) * 1.45);
+      outL = fastTanh((outL + effectL) * 1.45);
+      outR = fastTanh((outR + effectR) * 1.45);
       left[i] = outL;
       if (right) right[i] = outR;
       peak = Math.max(peak, Math.abs(outL), Math.abs(outR));
@@ -642,11 +662,15 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
       if (this.phase[7] >= Math.PI * 2) this.phase[7] -= Math.PI * 2;
       const dry = sample * this.gain / Math.sqrt(Math.max(1, voices));
       const mix = this.effectMix;
-      mix.echo += ((this.effects.echo ? 1 : 0) - mix.echo) * (this.effects.echo ? FX_FADE_UP : FX_FADE_DOWN);
-      mix.space += ((this.effects.space ? 1 : 0) - mix.space) * (this.effects.space ? FX_FADE_UP : FX_FADE_DOWN);
-      mix.chorus += (((this.effects.chorus && !this.deviceLimit) ? 1 : 0) - mix.chorus) * ((this.effects.chorus && !this.deviceLimit) ? FX_FADE_UP : FX_FADE_DOWN);
+      const limit = this.deviceLimit;
+      const echoTarget = this.effects.echo ? (limit ? .65 : 1) : 0;
+      const spaceFxTarget = this.effects.space ? (limit ? .65 : 1) : 0;
+      const chorusTarget = (this.effects.chorus && !limit) ? 1 : 0;
+      mix.echo += (echoTarget - mix.echo) * (echoTarget > mix.echo ? FX_FADE_UP : FX_FADE_DOWN);
+      mix.space += (spaceFxTarget - mix.space) * (spaceFxTarget > mix.space ? FX_FADE_UP : FX_FADE_DOWN);
+      mix.chorus += (chorusTarget - mix.chorus) * (chorusTarget > mix.chorus ? FX_FADE_UP : FX_FADE_DOWN);
       const mixNorm = 1 / Math.max(1, (mix.echo + mix.space + mix.chorus) * .5);
-      const spaceTarget = this.effects.space ? .55 + .45 * unitAudioSignal(this.signals.speed) : 0;
+      const spaceTarget = this.effects.space ? (.55 + .45 * unitAudioSignal(this.signals.speed)) * (limit ? .75 : 1) : 0;
       this.spaceLevel += (spaceTarget - this.spaceLevel) * (spaceTarget > this.spaceLevel ? FX_FADE_UP : FX_FADE_DOWN);
       const delayLength = this.delayBuffer.length;
       let echo = 0, earlyA = 0, earlyB = 0, earlyC = 0;

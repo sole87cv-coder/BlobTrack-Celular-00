@@ -589,3 +589,12 @@ _Atualizado: a `v65` separou `readbackDraw`/`readbackPixels` e acrescentou `fps`
 - **Cache:** `blobtrack-celular-00-v112`.
 - **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,276/1,194/3,910 ms (ru?do ambiental, 3? acima do teto) e rerun 1,179/1,170/1,203 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
 - **Medido no aparelho por mim: nada.** Validar no Realme C67: com/sem Eco/Espa?o/Coro, sentir estouro e fluidez.
+
+## 62. Otimiza??o de rastreio/?udio e melhoria do Pontilhado (v113)
+
+- **Rastreio/fluidez:** `src/app.js` pula 1 frame de an?lise alternado sob sobrecarga severa (`analysisAvg+renderAvg > interval*1.05`), reutilizando ?ltimo resultado para render/sinais com `dt` acumulado. N?o chama `updatePixels` no frame pulado; S3/S9/core intactos. `updateQualityBudgets` usa m?dia de an?lise no frame pulado. Risco: rastreio menos responsivo em cena r?pida sob sobrecarga.
+- **?udio Eco/Espa?o/Coro:** `src/audio-processor.js` equaliza sob `deviceLimit` (Eco/Espa?o alvo 0,65, Espa?o n?vel menor, Coro desligado por fade). Hot path: `fastTanh` na sa?da/timbre 2, `fastSin` no LFO do Coro, `chorusPhaseInc` pr?-calculado. Risco: leve mudan?a de timbre por aproxima??o; em sobrecarga efeitos ficam reduzidos.
+- **Pontilhado (pedido expl?cito):** `src/render/render.js` com grade 420x236/espa?amento 3, apenas 2 tamanhos de ponto (pequeno/grande), sem gr?o por c?lula, raios menores e jitter reduzido para melhor defini??o sem distorcer. Contrato preservado: pontos pretos formando a imagem.
+- **Cache:** `blobtrack-celular-00-v113`.
+- **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,203/1,370/3,229 ms (ru?do ambiental, 3? acima do teto) e rerun 1,219/1,204/1,032 ms (abaixo do teto 1,347 ms); mudan?as fora do hot path do core.
+- **Medido no aparelho por mim: nada.** Validar no Realme C67 com `?diag=1`: FPS/an?lise/rastreio, estouro de ?udio com Eco/Espa?o/Coro, e Pontilhado selecionado (um estilo por vez) + todos os efeitos reativos ligados; confirmar que `estipple.n > 0` no teste de Pontilhado.

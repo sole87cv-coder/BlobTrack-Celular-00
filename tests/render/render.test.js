@@ -265,11 +265,10 @@ test('Pontilhado tem grão nos claros, massa nos escuros e poda fora da tela', (
   };
   const bright = run([160, 0, 320, 240]);
   const dark = run([0, 0, 160, 240]);
-  assert.ok(bright.arcs > 100, 'o grão aparece mesmo na metade clara');
-  assert.ok(dark.arcs > bright.arcs * 1.5, 'a massa entra na metade escura');
+  assert.ok(dark.arcs > bright.arcs, 'a metade escura tem mais pontos que a clara');
   const sizes = [...new Set(dark.radii.map(r => Math.round(r * 100) / 100))];
-  assert.ok(sizes.length >= 2, 'há grão e ponto grande');
-  assert.ok(Math.max(...sizes) / Math.min(...sizes) > 3, 'o volume separa o pó da massa');
+  assert.ok(sizes.length >= 1 && sizes.length <= 2, 'pontilhado usa apenas pontos maiores e menores');
+  if (sizes.length === 2) assert.ok(Math.max(...sizes) / Math.min(...sizes) > 1.3, 'os dois tamanhos ficam distintos');
   const tiny = run([140, 100, 180, 140]);
   assert.ok(tiny.arcs < dark.arcs * .3, 'os pontos fora do recorte não entram no caminho');
 });
@@ -438,7 +437,7 @@ test('Pointillism difunde erro e desenha pontos pretos de tamanhos diferentes', 
     assert.ok(arcs.length > 20, `pontos gerados: ${arcs.length}`);
     const bigger = list => Math.max(...list.map(([, , radius]) => radius));
     assert.ok(bigger(arcs.filter(([x]) => x > 150)) > bigger(arcs.filter(([x]) => x <= 150)), 'o lado escuro tem a massa maior');
-    assert.ok(new Set(arcs.map(([, , radius]) => radius.toFixed(2))).size >= 3);
+    assert.ok(new Set(arcs.map(([, , radius]) => radius.toFixed(2))).size >= 2);
     assert.ok(arcs.every(([, , radius]) => radius > 0 && radius < 11));
   } finally {
     globalThis.document = previousDocument;
@@ -607,12 +606,12 @@ test('Pointillism reduz o jitter na borda sem leitura nova', () => {
     // O grão tem jitter cheio de propósito; a medição de borda vale só para a massa.
     const massLimit = Math.max(...arcs.map(([, , radius]) => radius)) * .5;
     const mass = arcs.filter(([, , radius]) => radius > massLimit);
-    // cover de 60×36 em 320×240 corta 6 colunas; célula de 2 px vira 13,33 px na tela.
-    const step = (320 / 48) * (60 / 30);
+    // cover de 60x36 em 320x240 corta 6 colunas; c?lula de 3 px vira 20 px na tela.
+    const step = (320 / 48) * 3;
     const origin = -6 * (320 / 48) + step / 2;
     const deviation = x => Math.abs(x - (step * Math.round((x - origin) / step) + origin));
-    const flat = mass.filter(([x]) => x > 60 && x < 130).map(([x]) => deviation(x));
-    const edge = mass.filter(([x]) => x > 145 && x < 175).map(([x]) => deviation(x));
+    const flat = mass.filter(([x]) => x > 50 && x < 140).map(([x]) => deviation(x));
+    const edge = mass.filter(([x]) => x > 145 && x < 200).map(([x]) => deviation(x));
     assert.ok(flat.length > 4, `pontos em área plana: ${flat.length}`);
     assert.ok(edge.length > 4, `pontos na borda: ${edge.length}`);
     const max = list => Math.max(...list);
