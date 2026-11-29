@@ -84,6 +84,7 @@ export function createRender({
   let stippleCanvas = null, stippleContext = null, stippleWarned = false;
   let stippleGrid = { width: 0, height: 0, luma: null, error: null, jitterX: null, jitterY: null, dotX: null, dotY: null, dotR: null, count: 0 };
   let stippleReady = false, stippleSampleWidth = 0, stippleSampleHeight = 0;
+  let thresholdCanvas = null, thresholdContext = null;
   let meshSteps = { width: 0, height: 0, spacing: 0, x: null, y: null };
   let textureWidth = 0, textureHeight = 0;
   let overlayDirty = false;
@@ -626,38 +627,43 @@ export function createRender({
         } else {
           const frameWidth = source.videoWidth || source.width;
           const frameHeight = source.videoHeight || source.height;
-          fallbackContext.save();
-          // Preto e branco: o fundo ├® o v├¡deo em cinza; o contraste alto vive no overlay.
-          fallbackContext.filter = state.effect === 'threshold' ? 'grayscale(1)' : 'none';
-          const eyes = state.gearVr ? 2 : 1;
+                    const eyes = state.gearVr ? 2 : 1;
           const eyeWidth = canvas.width / eyes;
-          for (let eye = 0; eye < eyes; eye++) {
-            const x = Math.floor(eye * eyeWidth);
-            const width = Math.ceil((eye + 1) * eyeWidth) - x;
-            fallbackContext.save();
-            fallbackContext.beginPath();
-            fallbackContext.rect(x, 0, width, canvas.height);
-            fallbackContext.clip();
-            const mirrorX = (state.camera === 'user') !== state.flip;
-            fallbackContext.translate(x + (mirrorX ? width : 0), 0);
-            fallbackContext.scale(mirrorX ? -1 : 1, 1);
-            if (state.gearVr) {
-              drawContainedSource(fallbackContext, source, width, canvas.height);
-            } else {
-              calculateCoverCrop(frameWidth, frameHeight, width, canvas.height, cropRect);
-              fallbackContext.drawImage(
-                source,
-                cropRect[0],
-                cropRect[1],
-                cropRect[2],
-                cropRect[3],
-                0,
-                0,
-                width,
-                canvas.height
-              );
+          const styledBase = state.effect === 'dither' || state.effect === 'invert' || state.effect === 'threshold';
+          fallbackContext.save();
+          fallbackContext.filter = 'none';
+          if (styledBase) {
+            fallbackContext.fillStyle = '#000';
+            fallbackContext.fillRect(0, 0, canvas.width, canvas.height);
+          } else {
+            for (let eye = 0; eye < eyes; eye++) {
+              const x = Math.floor(eye * eyeWidth);
+              const width = Math.ceil((eye + 1) * eyeWidth) - x;
+              fallbackContext.save();
+              fallbackContext.beginPath();
+              fallbackContext.rect(x, 0, width, canvas.height);
+              fallbackContext.clip();
+              const mirrorX = (state.camera === 'user') !== state.flip;
+              fallbackContext.translate(x + (mirrorX ? width : 0), 0);
+              fallbackContext.scale(mirrorX ? -1 : 1, 1);
+              if (state.gearVr) {
+                drawContainedSource(fallbackContext, source, width, canvas.height);
+              } else {
+                calculateCoverCrop(frameWidth, frameHeight, width, canvas.height, cropRect);
+                fallbackContext.drawImage(
+                  source,
+                  cropRect[0],
+                  cropRect[1],
+                  cropRect[2],
+                  cropRect[3],
+                  0,
+                  0,
+                  width,
+                  canvas.height
+                );
+              }
+              fallbackContext.restore();
             }
-            fallbackContext.restore();
           }
           fallbackContext.restore();
         }
@@ -931,7 +937,62 @@ export function createRender({
     paintStipple(c, viewWidth, viewHeight, offsetX, mirrorX, clipRect, colors);
   }
 
-  // ---------- overlay e grava├º├úo ----------
+    function drawVerticalHalftone(c, source, result, viewWidth, viewHeight, offsetX, mirrorX) {
+    const srcW = source?.videoWidth || source?.width || 0;
+    const srcH = source?.videoHeight || source?.height || 0;
+    if (!srcW || !srcH) return;
+    const spacing = 4;
+    const cols = Math.max(24, Math.ceil(viewWidth / spacing));
+    const sample = result?.pixels && result.pixelWidth && result.pixelHeight
+      ? { data: result.pixels, width: result.pixelWidth, height: result.pixelHeight }
+      : null;
+    let data = sample?.data || null, sw = sample?.width || 0, sh = sample?.height || 0;
+    if (!data) {
+      if (typeof document === 'undefined') return;
+      if (!thresholdCanvas) {
+        thresholdCanvas = document.createElement('canvas');
+        thresholdContext = thresholdCanvas.getContext('2d', { willReadFrequently: true });
+      }
+      if (!thresholdContext) return;
+      const tw = 160, th = 90;
+      if (thresholdCanvas.width !== tw || thresholdCanvas.height !== th) { thresholdCanvas.width = tw; thresholdCanvas.height = th; }
+      thresholdContext.drawImage(source, 0, 0, srcW, srcH, 0, 0, tw, th);
+      data = thresholdContext.getImageData(0, 0, tw, th).data; sw = tw; sh = th;
+    }
+    const crop = cropRect;
+    if (state.gearVr) calculateContainRect(srcW, srcH, viewWidth, viewHeight, crop);
+    else calculateCoverCrop(srcW, srcH, viewWidth, viewHeight, crop);
+    c.save();
+    c.beginPath();
+    c.rect(offsetX, 0, viewWidth, viewHeight);
+    c.clip();
+    c.fillStyle = '#fff';
+    c.fillRect(offsetX, 0, viewWidth, viewHeight);
+    c.fillStyle = '#000';
+    for (let i = 0; i < cols; i++) {
+      const vx = (i + .5) * (viewWidth / cols);
+      const srcX = state.gearVr ? (vx - crop[0]) / crop[2] * srcW : crop[0] + (vx / viewWidth) * crop[2];
+      const mx = mirrorX ? (srcW - srcX) : srcX;
+      const sx = Math.min(sw - 1, Math.max(0, Math.floor((mx / srcW) * sw)));
+      let luma = 0, n = 0;
+      for (let s = 0; s < 5; s++) {
+        const vy = (s + .5) * (viewHeight / 5);
+        const srcY = state.gearVr ? (vy - crop[1]) / crop[3] * srcH : crop[1] + (vy / viewHeight) * crop[3];
+        const sy = Math.min(sh - 1, Math.max(0, Math.floor((srcY / srcH) * sh)));
+        const p = (sy * sw + sx) * 4;
+        luma += (data[p] * 77 + data[p + 1] * 150 + data[p + 2] * 29) / 65536;
+        n++;
+      }
+      luma /= n;
+      const darkness = 1 - clamp((luma - .05) / .9, 0, 1);
+      const w = .5 + darkness * (spacing * .92);
+      const x = offsetX + i * spacing + (spacing - w) * .5;
+      c.fillRect(x, 0, w, viewHeight);
+    }
+    c.restore();
+  }
+
+// ---------- overlay e grava├º├úo ----------
 
   // V├®u do recorte vive num canvas separado: ajuda a ver a ROI, mas n├úo entra
   // na captura PNG nem no MP4 (que leem s├│ visual + overlay).
@@ -974,8 +1035,9 @@ export function createRender({
     // Nada a pintar: s├│ limpa se o quadro anterior deixou algo no overlay.
     const reactive = state.waveEffect || state.meshEffect || state.networkEffect || state.distanceTelemetry;
     const dotted = state.effect === 'dither';
+    const thresholdBg = state.effect === 'threshold';
     const styled = (state.effect === 'invert' || state.effect === 'threshold') && result.blobs?.length > 0;
-    const needsDrawing = dotted || styled || state.trailEffect || state.showMask || state.videoWindows || state.overlay || reactive;
+    const needsDrawing = dotted || thresholdBg || styled || state.trailEffect || state.showMask || state.videoWindows || state.overlay || reactive;
     if (!needsDrawing) {
       if (overlayDirty) {
         c.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
@@ -1049,7 +1111,11 @@ export function createRender({
           drawStipple(c, source, viewWidth, viewHeight, offsetX, mirrorX, sample, { blobs: result.blobs }, colors);
         }
       }
-      // Inverter e Preto e branco pintam o v├¡deo s├│ dentro dos blobs, por cima do fundo.
+      // Preto e branco: fora dos blobs, meio-tom de linhas verticais; dentro, fica como est?.
+      if (thresholdBg) {
+        drawVerticalHalftone(c, source, result, viewWidth, viewHeight, offsetX, mirrorX);
+      }
+      // Inverter e Preto e branco pintam o v?deo s? dentro dos blobs, por cima do fundo.
       if (styled) {
         const filter = state.effect === 'invert' ? 'invert(1)' : 'grayscale(1) contrast(6)';
         drawRawVideoWindows(c, result.blobs, viewWidth, viewHeight, offsetX, source, applied, filter);

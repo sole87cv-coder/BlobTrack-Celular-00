@@ -598,3 +598,12 @@ _Atualizado: a `v65` separou `readbackDraw`/`readbackPixels` e acrescentou `fps`
 - **Cache:** `blobtrack-celular-00-v113`.
 - **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,203/1,370/3,229 ms (ru?do ambiental, 3? acima do teto) e rerun 1,219/1,204/1,032 ms (abaixo do teto 1,347 ms); mudan?as fora do hot path do core.
 - **Medido no aparelho por mim: nada.** Validar no Realme C67 com `?diag=1`: FPS/an?lise/rastreio, estouro de ?udio com Eco/Espa?o/Coro, e Pontilhado selecionado (um estilo por vez) + todos os efeitos reativos ligados; confirmar que `estipple.n > 0` no teste de Pontilhado.
+
+## 63. Preto e Branco: meio-tom de linhas verticais fora dos blobs (v114)
+
+- **Pedido expl?cito:** dentro dos blobs manter como est?; fora dos blobs, meio-tom estilizado em preto e branco com linhas verticais paralelas, espessura variando por luz/sombra, est?tica de grava??o, alto contraste.
+- **Mudan?a:** `src/render/render.js` desenha `drawVerticalHalftone` no overlay quando `effect==='threshold'` (fundo branco, linhas pretas verticais, espessura por lumin?ncia). Blobs continuam com `grayscale(1) contrast(6)`. Shader/fallback de threshold usam base preta por baixo do overlay.
+- **Risco:** custo extra de desenho no overlay (linhas por frame); pode pesar em celular fraco. Visual do efeito Preto e Branco mudou fora dos blobs por pedido expl?cito.
+- **Cache:** `blobtrack-celular-00-v114`.
+- **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,069/1,212/4,689 ms (ru?do ambiental, 3? acima do teto) e rerun 1,224/1,205/1,262 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
+- **Medido no aparelho por mim: nada.** Validar no Realme C67: Preto e Branco com blobs (dentro igual, fora com linhas verticais) e sem blobs (tela inteira em linhas), checar FPS/fluidez.

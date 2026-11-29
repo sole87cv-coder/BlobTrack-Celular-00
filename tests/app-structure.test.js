@@ -28,7 +28,7 @@ test('Pontilhado é pointillism: fundo preto, papel só no blob e pontos pretos'
   assert.ok(app.includes('uEffect==2'));
   assert.ok(app.includes('glState.program = glProgram'));
   assert.ok(app.includes('if(uEffect==0){rgb=vec3(0.0);}'));
-  assert.ok(app.includes('else if(uEffect==1){rgb=vec3(dot(rgb,vec3(.299,.587,.114)));}'));
+  assert.ok(app.includes('else if(uEffect==1){rgb=vec3(0.0);}'));
   assert.ok(app.includes('else if(uEffect==2){rgb=vec3(0.0);}'));
   const render = await readFile(new URL('../src/render/render.js', import.meta.url), 'utf8');
   assert.ok(render.includes('const STIPPLE_MAX_WIDTH = 420, STIPPLE_MAX_HEIGHT = 236;'));
@@ -68,8 +68,10 @@ test('Pontilhado é pointillism: fundo preto, papel só no blob e pontos pretos'
 test('Inverter e Preto e branco pintam só os blobs sobre o fundo próprio', async () => {
   const render = await readFile(new URL('../src/render/render.js', import.meta.url), 'utf8');
   assert.ok(render.includes("if (state.effect === 'dither' || state.effect === 'invert')"));
-  assert.ok(render.includes("fallbackContext.filter = state.effect === 'threshold' ? 'grayscale(1)' : 'none';"));
+  assert.ok(render.includes("const styledBase = state.effect === 'dither' || state.effect === 'invert' || state.effect === 'threshold';"));
   assert.ok(render.includes("const styled = (state.effect === 'invert' || state.effect === 'threshold') && result.blobs?.length > 0;"));
+  assert.ok(render.includes("if (thresholdBg) {"));
+  assert.ok(render.includes("drawVerticalHalftone(c, source, result, viewWidth, viewHeight, offsetX, mirrorX);"));
   assert.ok(render.includes("const filter = state.effect === 'invert' ? 'invert(1)' : 'grayscale(1) contrast(6)';"));
   assert.ok(render.includes('forcedFilter = null'));
   assert.ok(render.includes('const forced = forcedFilter ? `${forcedFilter}${invertPart}` : null;'));
@@ -170,7 +172,7 @@ test('blob signals are delivered in the same frame with the AudioContext clock',
   assert.ok(sendIndex > 0, 'signal send is immediate in capture frame');
   assert.ok(app.includes('capturedAt:now, audioTime'));
   assert.ok(app.includes('bandMode:true'));
-  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v113'"));
+  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v114'"));
   assert.ok(!app.includes("audioBus.queueSignals({ type:'signals', signals:{...e,zones:[...e.zones],blobs:blobs.map"), 'hot path should not queue+flush signal rAF');
 });
 
@@ -366,5 +368,5 @@ test('guias e distâncias se acomodam em cantos opostos sem mudar o efeito isola
   assert.ok(source.includes('placeOverlayLabel(c, label, candidates, occupied)'));
   assert.equal(source.split('placeOverlayLabel(c, label, candidates, labelOccupied)').length - 1, 2);
   assert.ok(source.includes('if (labelOccupied) c.restore();'));
-  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v113'"));
+  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v114'"));
 });

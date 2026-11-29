@@ -764,9 +764,9 @@ test('Fallback 2D mantém fundo preto no Inverter e vídeo cinza no Preto e bran
   assert.ok(!invert.filters.includes('invert(1)'));
   assert.equal(invert.images, 0, 'o vídeo entra só no overlay, dentro dos blobs');
   const threshold = run('threshold');
-  assert.ok(threshold.filters.includes('grayscale(1)'));
-  assert.ok(!threshold.filters.includes('grayscale(1) contrast(4)'));
-  assert.ok(threshold.images > 0, 'o fundo mostra o vídeo em cinza');
+  assert.ok(threshold.fills.some(([, , width, height, color]) => width === 320 && height === 240 && color === '#000'));
+  assert.ok(!threshold.filters.includes('grayscale(1)'));
+  assert.equal(threshold.images, 0, 'o fundo preto fica por baixo do meio-tom de linhas; v?deo entra s? nos blobs');
 });
 
 test('Inverter e Preto e branco pintam o vídeo recortado aos blobs no overlay', () => {
