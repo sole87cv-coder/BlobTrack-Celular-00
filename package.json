@@ -2,6 +2,8 @@
   "name": "blobtrack-celular",
   "private": true,
   "type": "module",
+  "author": "Sol Emanuel Calderón Vargas (@V1su4rt)",
+  "license": "MIT",
   "scripts": {
     "test": "node --test"
   }

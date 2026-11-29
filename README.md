@@ -453,3 +453,16 @@ Quando uma mudança de runtime for publicada:
 - **Não identifica pessoas.**
 - **Celular é o limite principal:** desempenho importa.
 - **Mude uma coisa por vez, teste, e registre o que não foi medido.**
+
+---
+
+## 16. Créditos, licença e autoria
+
+- **Autor:** Sol Emanuel Calderón Vargas (@V1su4rt)
+- **Ano de criação:** 2026
+- **Licença:** MIT (código aberto/open source) — veja `LICENSE`.
+- **Créditos:** veja `CREDITS.md`.
+
+Você pode usar, modificar e distribuir o projeto, **mantendo o aviso de copyright e a licença MIT**. Ao reutilizar ou divulgar, dê crédito ao autor criativo: *Sol Emanuel Calderón Vargas (@V1su4rt) — BlobTrack Celular (2026)*.
+
+A marca d'água/assinatura **@V1su4rt** identifica o trabalho do autor no app e nos materiais do projeto.
