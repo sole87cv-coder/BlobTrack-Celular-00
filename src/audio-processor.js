@@ -41,6 +41,7 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
     this.master = 1;
     this.muted = false;
     this.sensitivity = 1;
+    this.smoothSensitivity = 1;
     this.audioEnabled = true;
     this.rhythmEnabled = true;
     this.rhythmClock = 0;
@@ -52,6 +53,10 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
     this.rhythmDropFrequency = 0;
     this.rhythmFrequency = 220;
     this.rhythmVelocity = .7;
+    this.rhythmBodyPhase1 = 0;
+    this.rhythmBodyPhase2 = 0;
+    this.rhythmBodyEnv = 0;
+    this.rhythmDropLP = 0;
     this.rhythmStep = 0;
     this.rhythmBpm = 62;
     this.rhythmLastDegree = -1;
@@ -210,11 +215,18 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
     const id = chosen.id === undefined ? `x${chosen.x.toFixed(3)}y${chosen.y.toFixed(3)}` : String(chosen.id);
     const band = this.bandForBlob(id, unitAudioSignal(chosen.y));
     const voice = unitAudioSignal(chosen.x) >= .5 ? 1 : 0;
-    this.rhythmFrequency = this.bandFrequency[band * 2 + voice] || this.bandFrequency[0];
-    this.rhythmVelocity = Math.min(1, .62 + unitAudioSignal(chosen.speed) * .34 + (this.rhythmStep % 4 === 0 ? .08 : 0));
-    this.rhythmEnvelope = .72;
+    const baseFreq = this.bandFrequency[band * 2 + voice] || this.bandFrequency[0];
+    // D: varia??o suave e determin?stica para evitar repeti??o mec?nica, sem pausa aleat?ria.
+    const stepVar = (this.rhythmStep % 5) * .003;
+    this.rhythmFrequency = baseFreq * (1 + stepVar);
+    this.rhythmVelocity = Math.min(.92, .55 + unitAudioSignal(chosen.speed) * .28 + unitAudioSignal(chosen.size ? Math.log2(Math.max(1, chosen.size)) / 12 : .5) * .08);
+    this.rhythmEnvelope = .62;
     this.rhythmDropAge = 0;
     this.rhythmPhase = 0;
+    this.rhythmBodyPhase1 = 0;
+    this.rhythmBodyPhase2 = 0;
+    this.rhythmBodyEnv = .28 * this.rhythmVelocity;
+    this.rhythmDropLP = 0;
     this.rhythmStep++;
     this.blobMotionSeen = false;
     this.rhythmNextAt = this.rhythmClock + 30 / bpm;
@@ -484,6 +496,10 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
       this.voiceLevel.fill(0);
       this.rhythmEnvelope = 0;
       this.rhythmDropAge = 0;
+      this.rhythmBodyEnv = 0;
+      this.rhythmBodyPhase1 = 0;
+      this.rhythmBodyPhase2 = 0;
+      this.rhythmDropLP = 0;
       this.rhythmActive = false;
       this.blobMotionSeen = false;
     }
@@ -567,7 +583,7 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
     for (const id of this.blobBands.keys()) if (!seen.has(id)) this.blobBands.delete(id);
     // Ritmo ligado = só a gota. As seis vozes contínuas ficam mudas para não
     // misturar o tom de quando o Ritmo está desligado com o pulso d'água.
-    const bandGain = this.rhythmEnabled ? 0 : (.3 + .7 * this.sensitivity) * .5;
+    const bandGain = this.rhythmEnabled ? 0 : (.3 + .7 * this.smoothSensitivity) * .5;
     for (let band = 0; band < 3; band++) {
       for (let voice = 0; voice < 2; voice++) {
         this.bandTargets[band * 2 + voice] = Math.min(.42, weights[band][voice] * bandGain);
@@ -597,14 +613,15 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
     const timbreFadeStep = 1 / (sampleRate * .045);
     const lfoHz = .14 + speed * 2.8 + energy * .55;
     const instrumentBed = this.rhythmEnabled ? 0 : .24;
-    const bendRange = Math.min(this.pitchRange, .12);
+    const bendRange = Math.min(2.4, this.pitchRange * .35);
     const frequency = this.bandMode ? this.bandFrequency : this.baseFrequency;
+    this.smoothSensitivity += (this.sensitivity - this.smoothSensitivity) * .12;
     if (this.bandMode) this.updateBandVoices(s);
     let voices = 0;
     for (let z = 0; z < 6; z++) {
       if (!this.bandMode) {
         const zone = unitAudioSignal(s.zones?.[z]);
-        this.voiceTargets[z] = Math.min(.46, zone * (.16 + .20 * energy) * (.75 + .5 * speed) * this.sensitivity * instrumentBed);
+        this.voiceTargets[z] = Math.min(.46, zone * (.16 + .20 * energy) * (.75 + .5 * speed) * this.smoothSensitivity * instrumentBed);
       }
       const voiceTarget = this.bandMode ? this.bandTargets[z] : this.voiceTargets[z];
       if (voiceTarget > .01) voices++;
@@ -638,25 +655,38 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
         if (this.modPhase[z] >= Math.PI * 2) this.modPhase[z] -= Math.PI * 2;
       }
       if (this.rhythmEnabled && this.rhythmEnvelope > .0005) {
-        const beat = Math.sin(this.rhythmPhase) * .76 + Math.sin(this.rhythmPhase * 2) * .24;
         if (this.bandMode) {
-          // Gota d'água: ataque de 3,5 ms (sem clique), a altura cai de ~1,75x
-          // para ~0,7x da nota da faixa em 22 ms e o rastro some em 30 ms.
+          // Gota d'?gua estilizada: ataque suave, queda natural, cauda longa e corpo harm?nico.
           this.rhythmDropAge += 1 / sampleRate;
-          const attack = Math.min(1, this.rhythmDropAge / .0035);
-          const dropFrequency = this.rhythmFrequency * (.7 + 1.05 * Math.exp(-this.rhythmDropAge / .022));
+          const age = this.rhythmDropAge;
+          const a = Math.min(1, age / .008);
+          const attack = a * a * (3 - 2 * a);
+          const dropFrequency = this.rhythmFrequency * (.92 + .72 * Math.exp(-age / .038));
           this.rhythmDropFrequency = dropFrequency;
-          sample += beat * this.rhythmEnvelope * attack * .52 * this.rhythmVelocity;
+          const p = this.rhythmPhase;
+          let tone = Math.sin(p) * .82 + Math.sin(p * 2) * .14 + Math.sin(p * 3.01) * .04;
+          if (!this.deviceLimit && this.rhythmBodyEnv > .0005) {
+            tone += (Math.sin(this.rhythmBodyPhase1) * .55 + Math.sin(this.rhythmBodyPhase2) * .3) * this.rhythmBodyEnv;
+            this.rhythmBodyPhase1 += 2 * Math.PI * dropFrequency * 2.0 / sampleRate;
+            this.rhythmBodyPhase2 += 2 * Math.PI * dropFrequency * 2.98 / sampleRate;
+            if (this.rhythmBodyPhase1 >= Math.PI * 2) this.rhythmBodyPhase1 -= Math.PI * 2;
+            if (this.rhythmBodyPhase2 >= Math.PI * 2) this.rhythmBodyPhase2 -= Math.PI * 2;
+            this.rhythmBodyEnv *= Math.exp(-1 / (sampleRate * .055));
+          }
+          this.rhythmDropLP += (tone - this.rhythmDropLP) * .18;
+          const shaped = tone * .72 + this.rhythmDropLP * .28;
+          sample += shaped * this.rhythmEnvelope * attack * .44 * this.rhythmVelocity;
           this.rhythmPhase += 2 * Math.PI * dropFrequency / sampleRate;
-          this.rhythmEnvelope *= Math.exp(-1 / (sampleRate * .03));
+          this.rhythmEnvelope *= Math.exp(-1 / (sampleRate * .11));
         } else {
+          const beat = Math.sin(this.rhythmPhase) * .76 + Math.sin(this.rhythmPhase * 2) * .24;
           sample += beat * this.rhythmEnvelope * .26 * this.rhythmVelocity;
           this.rhythmPhase += 2 * Math.PI * this.rhythmFrequency / sampleRate;
           this.rhythmEnvelope *= Math.exp(-1 / (sampleRate * .06));
         }
         if (this.rhythmPhase >= Math.PI * 2) this.rhythmPhase -= Math.PI * 2;
       }
-      const air = (this.rhythmEnabled || this.bandMode) ? 0 : Math.min(.08, speed * .055 * Math.max(.5, this.sensitivity));
+      const air = (this.rhythmEnabled || this.bandMode) ? 0 : Math.min(.08, speed * .055 * Math.max(.5, this.smoothSensitivity));
       sample += air * Math.sin(this.phase[7]);
       this.phase[7] += 2 * Math.PI * (180 + 620 * speed + 180 * density) / sampleRate;
       if (this.phase[7] >= Math.PI * 2) this.phase[7] -= Math.PI * 2;

@@ -106,7 +106,7 @@ test('instrument mode keeps sustained voices from sweeping between pitches', () 
   for (let zone = 0; zone < processor.phaseSteps.length; zone++) {
     const currentFrequency = processor.phaseSteps[zone] * sampleRate / (2 * Math.PI);
     const pitchDeviation = 12 * Math.log2(currentFrequency / processor.baseFrequency[zone]);
-    assert.ok(Math.abs(pitchDeviation) <= .12 + 1e-6);
+    assert.ok(Math.abs(pitchDeviation) <= 2.4 + 1e-6);
   }
 });
 
@@ -272,7 +272,7 @@ test('band rhythm stops pulsing when blobs stop but keeps the frequency when dis
   assert.ok(pulsing.peak > frequencyOnly.peak, 'o pulso do blob aumenta o nível do som');
 });
 
-test('band beat is a water drop: pitch falls fast and the tail is short', () => {
+test('band beat is a soft water drop: pitch falls naturally and tail fades gently', () => {
   const processor = new RegisteredProcessor();
   processor.port.onmessage({ data: { type: 'sound', bandMode: true, rhythmEnabled: true, oscillation: 0, pitchRange: 0 } });
   processor.port.onmessage({ data: { type: 'signals', signals: { energy: .6, density: .5, speed: .9, ambient: 0, zones: [0,0,0,0,0,0], blobs: [{ id: 9, x: .5, y: .1, size: 800, speed: .9 }] }, master: 1, muted: false, audioEnabled: true } });
@@ -281,9 +281,11 @@ test('band beat is a water drop: pitch falls fast and the tail is short', () => 
   const startEnvelope = processor.rhythmEnvelope;
   assert.ok(startFrequency > processor.rhythmFrequency * 1.2, 'a gota começa aguda');
   for (let block = 0; block < 18; block++) processBlock(processor);
+  assert.ok(processor.rhythmDropFrequency < startFrequency, 'a altura cai naturalmente');
+  assert.ok(processor.rhythmEnvelope < startEnvelope, 'o rastro vai desaparecendo');
+  for (let block = 0; block < 45; block++) processBlock(processor);
   assert.ok(processor.rhythmDropFrequency < processor.rhythmFrequency, 'a altura cai abaixo da nota da faixa');
-  assert.ok(processor.rhythmEnvelope < startEnvelope * .25, 'o rastro some rápido');
-  assert.ok(processor.rhythmDropAge > .04 && processor.rhythmDropAge < .06);
+  assert.ok(processor.rhythmEnvelope < startEnvelope * .25, 'a cauda suave some aos poucos');
 });
 
 test('Ritmo ligado toca só a gota; desligado fica só o tom contínuo das faixas', () => {

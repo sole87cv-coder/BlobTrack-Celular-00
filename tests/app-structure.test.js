@@ -141,11 +141,11 @@ test('band rhythm comes from blob motion and is cut when disabled', async () => 
   assert.ok(processor.includes('if (this.bandMode) {'));
   assert.ok(processor.includes('this.blobMotionSeen = false;'));
   assert.ok(processor.includes('if (this.rhythmEnabled && this.rhythmEnvelope > .0005)'));
-  assert.ok(processor.includes("Gota d'água"));
+  assert.ok(processor.includes("Gota d'?gua"));
   assert.ok(processor.includes('this.rhythmDropAge += 1 / sampleRate'));
   assert.ok(processor.includes('this.rhythmDropFrequency = dropFrequency'));
   assert.ok(processor.includes('this.rhythmEnvelope * .26 * this.rhythmVelocity'));
-  assert.ok(processor.includes('const bandGain = this.rhythmEnabled ? 0 : (.3 + .7 * this.sensitivity) * .5;'));
+  assert.ok(processor.includes('const bandGain = this.rhythmEnabled ? 0 : (.3 + .7 * this.smoothSensitivity) * .5;'));
   assert.ok(processor.includes("if (typeof options.rhythmEnabled === 'boolean' && options.rhythmEnabled !== this.rhythmEnabled)"));
   assert.ok(processor.includes('// Troca de regime: nada do som anterior pode ecoar junto com o novo.'));
   assert.ok(!processor.includes('(this.bandMode ? .45 : 1)'));
@@ -172,7 +172,7 @@ test('blob signals are delivered in the same frame with the AudioContext clock',
   assert.ok(sendIndex > 0, 'signal send is immediate in capture frame');
   assert.ok(app.includes('capturedAt:now, audioTime'));
   assert.ok(app.includes('bandMode:true'));
-  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v114'"));
+  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v115'"));
   assert.ok(!app.includes("audioBus.queueSignals({ type:'signals', signals:{...e,zones:[...e.zones],blobs:blobs.map"), 'hot path should not queue+flush signal rAF');
 });
 
@@ -368,5 +368,5 @@ test('guias e distâncias se acomodam em cantos opostos sem mudar o efeito isola
   assert.ok(source.includes('placeOverlayLabel(c, label, candidates, occupied)'));
   assert.equal(source.split('placeOverlayLabel(c, label, candidates, labelOccupied)').length - 1, 2);
   assert.ok(source.includes('if (labelOccupied) c.restore();'));
-  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v114'"));
+  assert.ok(app.includes("cacheVersion: 'blobtrack-celular-00-v115'"));
 });

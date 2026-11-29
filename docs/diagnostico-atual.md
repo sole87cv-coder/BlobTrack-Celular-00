@@ -607,3 +607,17 @@ _Atualizado: a `v65` separou `readbackDraw`/`readbackPixels` e acrescentou `fps`
 - **Cache:** `blobtrack-celular-00-v114`.
 - **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,069/1,212/4,689 ms (ru?do ambiental, 3? acima do teto) e rerun 1,224/1,205/1,262 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
 - **Medido no aparelho por mim: nada.** Validar no Realme C67: Preto e Branco com blobs (dentro igual, fora com linhas verticais) e sem blobs (tela inteira em linhas), checar FPS/fluidez.
+
+## 64. Gota d'?gua A+B+D e controles de ?udio (v115)
+
+- **Pedido expl?cito/aprovado:** aprimorar o som de gota d'?gua do Ritmo para ficar mais estilizado, harmonioso e agrad?vel (proposta A+B+D aprovada com "Y A=B=D").
+- **Mudan?a (`src/audio-processor.js`):**
+  - **A natural/suave:** ataque mais suave, queda de altura mais org?nica, cauda mais longa e leve suaviza??o de brilho no final.
+  - **B zen/resson?ncia:** corpo harm?nico leve com parciais consonantes e decaimento curto; desligado em `deviceLimit` para poupar celular fraco.
+  - **D harmonia musical:** varia??o pequena e determin?stica por passo (sem pausa aleat?ria), velocidade influenciada suavemente por movimento/tamanho do blob.
+  - **Controles:** `Varia??o de altura` corrigida para responder de verdade (`bendRange = min(2.4, pitchRange * 0.35)`; antes limitado a ~0,12 semitom). `N?vel do som` usa `smoothSensitivity` para evitar degrau/click.
+- **Risco:** mudan?a auditiva percept?vel no Ritmo ligado (cauda mais longa/suave). Corpo harm?nico adiciona custo pequeno por amostra; mitigado por `deviceLimit`. Ajuste de `pitchRange` muda resposta do controle existente.
+- **Contratos preservados:** Ritmo ligado = gota no movimento, sem pausa aleat?ria; Ritmo desligado = frequ?ncia cont?nua; sem ru?do cont?nuo.
+- **Cache:** `blobtrack-celular-00-v115`.
+- **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,181/1,301/3,918 ms (ru?do ambiental, 3? acima do teto) e rerun 1,137/1,231/0,968 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
+- **Medido no aparelho por mim: nada.** Validar no Realme C67: Ritmo ligado com movimento lento/r?pido, com e sem Eco/Espa?o/Coro, volume baixo/m?dio; confirmar que a gota ficou suave/agrad?vel, sem estalo/chiado e sem pesar. Confirmar tamb?m que `Varia??o de altura` e `N?vel do som` respondem bem.
