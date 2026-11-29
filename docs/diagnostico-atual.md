@@ -580,3 +580,12 @@ _Atualizado: a `v65` separou `readbackDraw`/`readbackPixels` e acrescentou `fps`
 - **Cache:** `blobtrack-celular-00-v111`.
 - **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,151/1,279/3,470 ms (ru?do ambiental, 3? acima do teto) e rerun 1,224/1,038/1,056 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
 - **Medido no aparelho por mim: nada.** Validar no Realme C67: gravar, parar, salvar/download e confirmar arquivo em Downloads/Arquivos.
+
+## 61. Otimiza??o de ?udio para reduzir estouro/peso (v112)
+
+- **Problema reportado:** som estoura muito e deixa o app pesado.
+- **Mudan?as seguras:** `src/app.js` limita envio de sinais de ?udio a ~50 ms (throttle) e envia `deviceLimit`; `src/audio-processor.js` desliga Coro gradualmente quando `deviceLimit` ativo (fade, sem clique). Sem tocar S3/S9, reatividade ou visual dos 3 efeitos.
+- **Risco:** em sobrecarga, Coro pode ficar ausente; resposta de ?udio fica levemente mais espa?ada (50 ms), aceit?vel para mobile.
+- **Cache:** `blobtrack-celular-00-v112`.
+- **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,276/1,194/3,910 ms (ru?do ambiental, 3? acima do teto) e rerun 1,179/1,170/1,203 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
+- **Medido no aparelho por mim: nada.** Validar no Realme C67: com/sem Eco/Espa?o/Coro, sentir estouro e fluidez.

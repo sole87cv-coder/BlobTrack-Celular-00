@@ -736,9 +736,13 @@ function updateSignals(raw, dt, blobs = [], now = performance.now()) {
   const t0 = performance.now();
   // Sem porta, com som desligado, mudo ou no modo "Só visual", não há por que montar o payload.
   if (state.audioEnabled && !state.muted && !state.visualOnly && typeof state.worklet?.port?.postMessage === 'function') {
-    const audioTime = Number.isFinite(state.audio?.currentTime) ? state.audio.currentTime : null;
-      // P0: envio imediato no mesmo quadro da captura (sem agendar/cancelar rAF).
-      audioBus.send({ type:'signals', signals:{...e,zones:[...e.zones],blobs:blobs.map(blob=>({id:blob.id,x:blob.x,y:blob.y,size:blob.area,speed:blob.speed}))}, master:m, muted:state.muted, sensitivity:state.audioSensitivity, audioEnabled:state.audioEnabled&&!state.visualOnly, capturedAt:now, audioTime, frameTime: now });
+    const last = state.lastAudioSignalAt || 0;
+    if (now - last >= 50 || last === 0) {
+      state.lastAudioSignalAt = now;
+      const audioTime = Number.isFinite(state.audio?.currentTime) ? state.audio.currentTime : null;
+      // P0: envio imediato no mesmo quadro da captura, com throttle para reduzir carga no celular.
+      audioBus.send({ type:'signals', signals:{...e,zones:[...e.zones],blobs:blobs.map(blob=>({id:blob.id,x:blob.x,y:blob.y,size:blob.area,speed:blob.speed})), deviceLimit: state.performance.limitShown}, master:m, muted:state.muted, sensitivity:state.audioSensitivity, audioEnabled:state.audioEnabled&&!state.visualOnly, capturedAt:now, audioTime, frameTime: now });
+    }
   }
   state.timing.bus = performance.now() - t0;
   return applied;
@@ -831,7 +835,7 @@ function publishBlobTrackMetrics(now, result) {
     if (age >= 0 && age < 60) idsNewLast60s += idEventCounts[slot];
   }
   window.__blobtrackMetrics = {
-    cacheVersion: 'blobtrack-celular-00-v111',
+    cacheVersion: 'blobtrack-celular-00-v112',
     fps: state.performance.fpsAverage,
     tAnalysis: state.performance.analysisAverage,
     tRender: state.performance.renderAverage,

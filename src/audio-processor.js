@@ -73,6 +73,7 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
     this.peak = 0;
     this.meterFrames = 0;
     this.silenceLatched = false;
+    this.deviceLimit = false;
     this.scaleDegrees = degreesForZones('live');
     this.updateFrequencies();
     // Instrumento de faixas: topo da tela = Hi, meio = Mid, baixo = Low.
@@ -97,6 +98,7 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
         this.muted = data.muted === true;
         this.sensitivity = Number.isFinite(data.sensitivity) ? Math.min(3, Math.max(0, data.sensitivity)) : 1;
         this.audioEnabled = data.audioEnabled !== false;
+        this.deviceLimit = data.signals?.deviceLimit === true || data.deviceLimit === true;
         // P0: o quadro foi capturado neste instante do AudioContext. Alinhar o
         // agendamento a esse relógio evita empilhar o atraso dos dois rAFs.
         if (Number.isFinite(data.audioTime)) {
@@ -383,7 +385,7 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
       const mix = this.effectMix;
       mix.echo += ((this.effects.echo ? 1 : 0) - mix.echo) * (this.effects.echo ? FX_FADE_UP : FX_FADE_DOWN);
       mix.space += ((this.effects.space ? 1 : 0) - mix.space) * (this.effects.space ? FX_FADE_UP : FX_FADE_DOWN);
-      mix.chorus += ((this.effects.chorus ? 1 : 0) - mix.chorus) * (this.effects.chorus ? FX_FADE_UP : FX_FADE_DOWN);
+      mix.chorus += (((this.effects.chorus && !this.deviceLimit) ? 1 : 0) - mix.chorus) * ((this.effects.chorus && !this.deviceLimit) ? FX_FADE_UP : FX_FADE_DOWN);
       const mixNorm = 1 / Math.max(1, (mix.echo + mix.space + mix.chorus) * .5);
       const spaceTarget = this.effects.space ? .55 + .45 * unitAudioSignal(this.signals.speed) : 0;
       this.spaceLevel += (spaceTarget - this.spaceLevel) * (spaceTarget > this.spaceLevel ? FX_FADE_UP : FX_FADE_DOWN);
@@ -642,7 +644,7 @@ class BlobTrackAudioProcessor extends AudioWorkletProcessor {
       const mix = this.effectMix;
       mix.echo += ((this.effects.echo ? 1 : 0) - mix.echo) * (this.effects.echo ? FX_FADE_UP : FX_FADE_DOWN);
       mix.space += ((this.effects.space ? 1 : 0) - mix.space) * (this.effects.space ? FX_FADE_UP : FX_FADE_DOWN);
-      mix.chorus += ((this.effects.chorus ? 1 : 0) - mix.chorus) * (this.effects.chorus ? FX_FADE_UP : FX_FADE_DOWN);
+      mix.chorus += (((this.effects.chorus && !this.deviceLimit) ? 1 : 0) - mix.chorus) * ((this.effects.chorus && !this.deviceLimit) ? FX_FADE_UP : FX_FADE_DOWN);
       const mixNorm = 1 / Math.max(1, (mix.echo + mix.space + mix.chorus) * .5);
       const spaceTarget = this.effects.space ? .55 + .45 * unitAudioSignal(this.signals.speed) : 0;
       this.spaceLevel += (spaceTarget - this.spaceLevel) * (spaceTarget > this.spaceLevel ? FX_FADE_UP : FX_FADE_DOWN);
