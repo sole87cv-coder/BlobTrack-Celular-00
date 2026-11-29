@@ -656,3 +656,12 @@ _Atualizado: a `v65` separou `readbackDraw`/`readbackPixels` e acrescentou `fps`
 - **Cache:** `blobtrack-celular-00-v118`.
 - **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,155/1,328/3,051 ms (ru?do ambiental, 3? acima do teto) e rerun 1,177/1,046/1,189 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
 - **Medido no aparelho por mim: nada.** Validar no Realme C67: Pontilhado com `estipple.n > 0`, pessoas/objetos reconhec?veis e FPS ok; P&B fosco com blobs destacando, sem pesar.
+
+## 68. Preto e Branco com v?deo predominante (v119)
+
+- **Pedido do usu?rio:** linhas ainda predominavam; quer perceber o v?deo, com linhas sutis e v?deo predominante.
+- **Mudan?a (`src/render/render.js`):** `drawVerticalHalftone` agora d? prioridade ao v?deo (mais vis?vel, fosco/baixo contraste), com v?u claro leve e linhas verticais mais finas/sutis. Blobs continuam em `grayscale(1) contrast(6)`.
+- **Risco:** mudan?a visual expl?cita no efeito P&B; pode ficar suave demais dependendo do gosto/tela.
+- **Cache:** `blobtrack-celular-00-v119`.
+- **Valida??o local:** `npm test` 270/270 pass, `node --check src/app.js src/audio-processor.js src/render/render.js src/domain/blobTrackerCore.js sw.js` OK, `git diff --check` limpo, bench 3x p95 1,260/1,244/3,177 ms (ru?do ambiental, 3? acima do teto) e rerun 1,058/1,173/1,209 ms (abaixo do teto 1,347 ms); mudan?a fora do hot path do core.
+- **Medido no aparelho por mim: nada.** Validar no Realme C67 se o v?deo predomina e as linhas ficaram s? como textura sutil.

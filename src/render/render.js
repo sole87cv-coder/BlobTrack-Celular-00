@@ -966,11 +966,11 @@ export function createRender({
     c.beginPath();
     c.rect(offsetX, 0, viewWidth, viewHeight);
     c.clip();
-    // Fundo fosco e baixo contraste: v?deo original sutil por baixo das linhas,
-    // para os blobs (alto contraste) se destacarem.
+    // V?deo predomina: fosco/baixo contraste, com linhas verticais sutis por cima.
+    // Os blobs (alto contraste) se destacam sobre esse fundo.
     c.save();
-    c.globalAlpha = .18;
-    c.filter = 'grayscale(1) contrast(.72) brightness(1.06)';
+    c.globalAlpha = .72;
+    c.filter = 'grayscale(1) contrast(.78) brightness(1.04)';
     c.translate(offsetX + (mirrorX ? viewWidth : 0), 0);
     c.scale(mirrorX ? -1 : 1, 1);
     if (state.gearVr) {
@@ -979,9 +979,9 @@ export function createRender({
       c.drawImage(source, crop[0], crop[1], crop[2], crop[3], 0, 0, viewWidth, viewHeight);
     }
     c.restore();
-    c.fillStyle = 'rgba(246,246,246,.78)';
+    c.fillStyle = 'rgba(246,246,246,.18)';
     c.fillRect(offsetX, 0, viewWidth, viewHeight);
-    c.fillStyle = 'rgba(28,28,28,.72)';
+    c.fillStyle = 'rgba(28,28,28,.2)';
     for (let i = 0; i < cols; i++) {
       const vx = (i + .5) * (viewWidth / cols);
       const srcX = state.gearVr ? (vx - crop[0]) / crop[2] * srcW : crop[0] + (vx / viewWidth) * crop[2];
@@ -998,7 +998,7 @@ export function createRender({
       }
       luma /= n;
       const darkness = 1 - clamp((luma - .05) / .9, 0, 1);
-      const w = .5 + darkness * (spacing * .92);
+      const w = .35 + darkness * (spacing * .45);
       const x = offsetX + i * spacing + (spacing - w) * .5;
       c.fillRect(x, 0, w, viewHeight);
     }
