@@ -1,42 +1,35 @@
 # Índice da documentação
 
-Comece aqui para encontrar explicações sem precisar abrir todo o repositório. Nenhum destes arquivos roda no app: mexer neles não altera o instrumento.
+Este índice ajuda a encontrar o documento certo sem abrir tudo. A documentação não roda no app; mudar docs não altera o instrumento.
 
-## Começar
+## Comece por aqui
 
-| Documento | Quando ler |
+| Documento | Para que serve |
 |---|---|
-| [`../README.md`](../README.md) | Instalar, rodar em `http://localhost:8000`, entender o mapa do projeto e o semáforo de manutenção. |
-| [`diagnostico-atual.md`](diagnostico-atual.md) | Estado atual de erros, permissões, desempenho e organização, com as rodadas v85–v94 (27/11/2026). |
-| [`faxina-inventario.md`](faxina-inventario.md) | Inventário de arquivos e por que `teste.*`, caches e artefatos foram mantidos. |
+| [`../README.md`](../README.md) | **Guia principal (didático).** O que é o BlobTrack, como rodar, mapa de pastas/arquivos, semáforo do que pode mexer, como funciona som/rastreio e como cuidar do desempenho no celular. |
+| [`diagnostico-atual.md`](diagnostico-atual.md) | Estado atual, validações, pendências de aparelho real e histórico recente de mudanças. |
+| [`diagnostico-cirurgico.md`](diagnostico-cirurgico.md) | Contratos congelados e correções cirúrgicas (detecção, IDs, ROI, absorção, orçamento). |
 
-## Diagnóstico e decisões
+## Operação e manutenção
 
-| Documento | Quando ler |
+| Documento | Para que serve |
 |---|---|
-| [`diagnostico-cirurgico.md`](diagnostico-cirurgico.md) | Os cinco achados corrigidos (efeitos, blob parado, IDs, ROI, escalas) e o orçamento congelado. |
-| [`perf-antes-depois.md`](perf-antes-depois.md) | Histórico de medições por cache (`v34` → `v60`, publicado) e pendência do Pacote 3. |
-| [`blobtrack-benchmark.md`](blobtrack-benchmark.md) | Como reproduzir o benchmark do núcleo e o que os números significam. |
-| [`device-matrix.md`](device-matrix.md) | Matriz de aparelhos, pré-checagem no emulador Android e o que ainda depende de teste físico. |
+| [`blobtrack-benchmark.md`](blobtrack-benchmark.md) | Como rodar e interpretar o benchmark do núcleo. |
+| [`device-matrix.md`](device-matrix.md) | O que foi testado em emulador e o que falta testar em aparelhos reais. |
+| [`gravacao.md`](gravacao.md) | Fluxo de gravação/exportação. |
+| [`perf-antes-depois.md`](perf-antes-depois.md) | Comparações históricas de desempenho. |
+| [`faxina-inventario.md`](faxina-inventario.md) | Inventário de arquivos e limpeza. |
 
 ## Histórico
 
-| Documento | Quando ler |
+| Documento | Para que serve |
 |---|---|
-| [`historico/`](historico/) | Relatórios encerrados: auditoria, bugs de crop, changelog e plano de gravação. Preservados, não são instrução atual. |
+| [`historico/`](historico/) | Relatórios antigos, encerrados. Úteis como contexto, não como instrução principal. |
 
-## Uso específico
+## Convenção rápida
 
-| Documento | Quando ler |
-|---|---|
-| [`gravacao.md`](gravacao.md) | Gravação de vídeo, composição e exportação. |
-| [`ui/`](ui/) | Notas de interface e acessibilidade. |
-| [`../android/README.md`](../android/README.md) | Projeto WebView, requisitos e geração do APK debug. |
+- 🟢 Pode mexer: documentação, textos, CSS.
+- 🟡 Meça e teste: app.js, render, áudio, gravação, perfil de qualidade, cache do `sw.js`.
+- 🔴 Contrato congelado: `src/domain/blobTrackerCore.js`, `src/blob-tracker.js`, testes de contrato, `sessionLock`, estratégia de cache/PWA e `android/`.
 
-## Convenção de semáforo
-
-- 🟢 pode mexer: aparência, textos, documentação.
-- 🟡 meça e teste: controles, perfil do aparelho, gravação, número do cache do `sw.js`.
-- 🔴 contrato congelado: `src/domain/blobTrackerCore.js`, assinatura de `src/blob-tracker.js`, testes de contrato, estratégia de cache e `android/`.
-
-Regra prática: uma mudança por vez, rode `npm test` e `git diff --check`, e registre **não medido** quando não houver aparelho físico.
+Regra prática: **uma mudança por vez, `npm test`, `git diff --check`, e registre o que não foi medido no aparelho real.**
